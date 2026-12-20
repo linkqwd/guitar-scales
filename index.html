@@ -14,7 +14,10 @@
       <nav aria-label="Main navigation">
         <a href="#scales" data-route="scales">Scales</a>
         <a href="#notes" data-route="notes">Notes</a>
-        <a href="#learning" data-route="learning">Learning</a>
+        <div class="nav-menu" data-learning-menu>
+          <a href="#learning" data-route="learning" aria-haspopup="true" aria-expanded="false" aria-controls="learning-menu">Learning</a>
+          <div class="nav-dropdown" id="learning-menu"></div>
+        </div>
         <a href="#theory" data-route="theory">Theory</a>
       </nav>
       <div class="local-status"><span class="status-dot"></span> Local workspace</div>

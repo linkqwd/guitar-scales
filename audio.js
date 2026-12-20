@@ -1,8 +1,7 @@
-import {bluesPhrase, bluesTempo, phraseStrings, phraseStepDuration, phraseNoteDuration} from './blues-phrase.js';
+import {barSteps, heldDuration, noteMidi, stepDuration} from './phrase.js';
 
 const guitarNotes = [36, 41, 45, 48, 52, 55, 59, 64, 67, 71, 74];
 const bassNotes = [33, 39, 42, 45];
-const beatDuration = 60 / bluesTempo;
 const frequency = midi => 440 * 2 ** ((midi - 69) / 12);
 
 let liveContext;
@@ -87,12 +86,12 @@ export async function playChord(pitches) {
   } catch {}
 }
 
-function oscillatorNote(context, midi, time, duration, volume, type = 'sine', bend = 0) {
+function oscillatorNote(context, midi, time, duration, volume, type = 'sine', bend = 0, bendTime = 0) {
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = type;
   oscillator.frequency.setValueAtTime(frequency(midi), time);
-  if (bend) oscillator.frequency.exponentialRampToValueAtTime(frequency(midi + bend), time + phraseStepDuration);
+  if (bend) oscillator.frequency.exponentialRampToValueAtTime(frequency(midi + bend), time + bendTime);
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(volume, time + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
@@ -105,7 +104,8 @@ function metronomeClick(context, time, downbeat, volume = 1) {
   oscillatorNote(context, downbeat ? 84 : 77, time, 0.065, volume * (downbeat ? 0.055 : 0.024));
 }
 
-export function makePracticeCountIn(sampleRate) {
+export function makePracticeCountIn(sampleRate, tempo) {
+  const beatDuration = 60 / tempo;
   const beats = 4;
   const frames = Math.round(beats * beatDuration * sampleRate);
   const context = new OfflineAudioContext(1, frames, sampleRate);
@@ -124,13 +124,13 @@ function hit(context, buffer, time, volume) {
   source.start(time);
 }
 
-function playBend(context, buffer, time, duration, velocity, semitones) {
+function playBend(context, buffer, time, duration, velocity, semitones, bendTime) {
   const source = context.createBufferSource();
   const gain = context.createGain();
   // The recorded E is pitched down to D at the pick attack, then bent up to E.
   source.buffer = buffer;
   source.playbackRate.setValueAtTime(2 ** (-semitones / 12), time);
-  source.playbackRate.exponentialRampToValueAtTime(1, time + phraseStepDuration);
+  source.playbackRate.exponentialRampToValueAtTime(1, time + bendTime);
   gain.gain.setValueAtTime(0, time);
   gain.gain.linearRampToValueAtTime(velocity, time + 0.01);
   gain.gain.setValueAtTime(velocity, time + duration - 0.06);
@@ -140,18 +140,22 @@ function playBend(context, buffer, time, duration, velocity, semitones) {
   source.stop(time + duration);
 }
 
-function playExample(offline, lead, guitarSamples) {
-  bluesPhrase.forEach(({notes}, bar) => {
-    notes.forEach(({step, string, fret, length, attack, bend}) => {
-      const time = bar * 4 * beatDuration + step * phraseStepDuration;
-      const duration = phraseNoteDuration(length);
-      const midi = phraseStrings[string] + fret;
+function playExample(offline, lesson, lead, guitarSamples) {
+  const step = stepDuration(lesson);
+  lesson.bars.forEach(({notes}, bar) => {
+    notes.forEach(note => {
+      const {bend, dead} = note;
+      const attack = note.attack ?? 0.7;
+      const time = (bar * barSteps(lesson) + note.step) * step;
+      const duration = dead ? 0.035 : heldDuration(lesson, note);
+      const velocity = dead ? attack * 0.5 : attack;
+      const midi = noteMidi(lesson, note);
       if (!lead) {
-        oscillatorNote(offline, midi, time, duration, attack * 0.23, 'triangle', bend);
+        oscillatorNote(offline, midi, time, duration, velocity * 0.23, 'triangle', bend, step);
       } else if (bend) {
-        playBend(offline, guitarSamples[midi + bend], time, duration, attack * 0.68, bend);
+        playBend(offline, guitarSamples[midi + bend], time, duration, velocity * 0.68, bend, step);
       } else {
-        lead.triggerAttackRelease(frequency(midi), duration, time, attack * 0.85);
+        lead.triggerAttackRelease(frequency(midi), duration, time, velocity * 0.85);
       }
     });
   });
@@ -171,26 +175,22 @@ async function getBandBuffers(context) {
   return bandBuffers;
 }
 
-export async function makePracticeBuffer(mode, live) {
-  const frames = Math.round(16 * beatDuration * live.sampleRate);
-  const offline = new OfflineAudioContext(1, frames, live.sampleRate);
-  const band = getBandBuffers(live);
-  const guitarSamples = window.Tone ? await preloadGuitar() : null;
-  const [drums, bassBuffers] = await band;
-  const toneContext = window.Tone && (guitarSamples || bassBuffers)
-    ? new window.Tone.OfflineContext(offline)
-    : null;
-  const guitar = guitarSamples && sampler(toneContext, guitarSamples);
-  const lead = mode === 'example' && guitarSamples ? sampler(toneContext, guitarSamples, 0.045) : null;
-  const bass = toneContext && bassBuffers && sampler(toneContext, bassBuffers, 0.06);
+function leadGuitar(toneContext, buffers, drive) {
+  if (!drive) return {lead: sampler(toneContext, buffers, 0.045), effects: []};
+  const lead = new window.Tone.Sampler({context: toneContext, urls: buffers, attack: 0.003, release: 0.045});
+  const distortion = new window.Tone.Distortion({context: toneContext, distortion: 0.55});
+  const level = new window.Tone.Gain({context: toneContext, gain: 0.45});
+  lead.chain(distortion, level, toneContext.destination);
+  return {lead, effects: [distortion, level]};
+}
 
+function a7Shuffle(offline, beatDuration, drums, bass, guitar) {
   const bassLine = [33, 40, 42, 40, 33, 40, 43, 42, 33, 40, 42, 40, 33, 40, 43, 40];
   const chord = [45, 52, 55, 61, 64].map(frequency);
   bassLine.forEach((midi, index) => {
     const time = index * beatDuration;
     const beat = index % 4;
     const downbeat = beat === 0;
-    metronomeClick(offline, time, downbeat);
 
     if (drums) {
       hit(offline, drums.hat, time, 0.1);
@@ -214,16 +214,39 @@ export async function makePracticeBuffer(mode, live) {
       });
     }
   });
+}
 
-  if (mode === 'example') playExample(offline, lead, guitarSamples);
+export async function makePracticeBuffer(lesson, mode, live) {
+  const beatDuration = 60 / lesson.tempo;
+  const beats = lesson.bars.length * 4;
+  const shuffle = lesson.backing.kind === 'a7-shuffle';
+  const frames = Math.round(beats * beatDuration * live.sampleRate);
+  const offline = new OfflineAudioContext(1, frames, live.sampleRate);
+  const band = shuffle ? getBandBuffers(live) : Promise.resolve([]);
+  const guitarSamples = window.Tone ? await preloadGuitar() : null;
+  const [drums, bassBuffers] = await band;
+  const toneContext = window.Tone && (guitarSamples || bassBuffers)
+    ? new window.Tone.OfflineContext(offline)
+    : null;
+  const guitar = shuffle && guitarSamples ? sampler(toneContext, guitarSamples) : null;
+  const {lead, effects} = mode === 'example' && guitarSamples
+    ? leadGuitar(toneContext, guitarSamples, lesson.tone === 'drive')
+    : {lead: null, effects: []};
+  const bass = toneContext && bassBuffers && sampler(toneContext, bassBuffers, 0.06);
+
+  for (let beat = 0; beat < beats; beat++) metronomeClick(offline, beat * beatDuration, beat % 4 === 0);
+  if (shuffle) a7Shuffle(offline, beatDuration, drums, bass, guitar);
+  if (mode === 'example') playExample(offline, lesson, lead, guitarSamples);
 
   if (toneContext) {
     const rendered = await toneContext.render();
     guitar?.dispose();
     lead?.dispose();
+    effects.forEach(effect => effect.dispose());
     bass?.dispose();
     toneContext.dispose();
-    return {buffer: rendered.get(), sampled: Boolean(guitar && bass && drums)};
+    const sampled = Boolean(guitarSamples) && (!shuffle || Boolean(bass && drums));
+    return {buffer: rendered.get(), sampled};
   }
   return {buffer: await offline.startRendering(), sampled: false};
 }
