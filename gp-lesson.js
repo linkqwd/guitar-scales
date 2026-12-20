@@ -1,3 +1,5 @@
+import {barSections, guitarTracks} from './gp-sections.js';
+
 const vendor = new URL('./vendor/alphatab-1.9.0/', import.meta.url).href;
 let library;
 let api = null;
@@ -5,6 +7,9 @@ let rangeEditor = null;
 let selectedBars = null;
 let rangeButton = null;
 let rangeChanged = null;
+let trackChanged = null;
+let sectionStarts = [];
+let mixMode = 'solo';
 
 function themeColor(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -15,6 +20,8 @@ export function stopScore() {
   selectedBars = null;
   rangeButton = null;
   rangeChanged = null;
+  trackChanged = null;
+  sectionStarts = [];
   api?.destroy();
   api = null;
 }
@@ -22,6 +29,9 @@ export function stopScore() {
 export async function mountScore(element, lesson, {autoScroll, countIn, onReady, onState, onError, onScore, onBeats, onRangeChange}) {
   stopScore();
   rangeChanged = onRangeChange;
+  trackChanged = onScore;
+  sectionStarts = lesson.barSections ?? [];
+  mixMode = 'solo';
   try {
     library ??= import('./vendor/alphatab-1.9.0/alphaTab.min.mjs');
     const [alphaTab, bytes] = await Promise.all([
@@ -111,9 +121,11 @@ export async function mountScore(element, lesson, {autoScroll, countIn, onReady,
       current.pause();
     });
     const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(bytes), current.settings);
-    const track = score.tracks.findIndex(t => t.name.trim() === lesson.track);
-    if (track < 0) throw new Error(`Track ${lesson.track} is missing in ${lesson.file}`);
-    onScore?.(score.tracks[track]);
+    const guitars = guitarTracks(score);
+    const guitar = guitars.find(t => t.name.trim() === lesson.track) ?? guitars[0];
+    if (!guitar) throw new Error(`No guitar tracks in ${lesson.file}`);
+    const track = guitar.index;
+    onScore?.(guitar, guitars);
     current.renderScore(score, [track]);
   } catch (error) {
     onError(error);
@@ -141,14 +153,28 @@ export function setSpeed(value) {
   if (api) api.playbackSpeed = value;
 }
 
-export function setMix(mode, trackName) {
+export function setMix(mode) {
+  mixMode = mode;
   if (!api?.score) return;
   const tracks = api.score.tracks;
-  const guitar = tracks.filter(t => t.name.trim() === trackName);
+  const guitar = api.tracks;
   api.changeTrackSolo(tracks, false);
   api.changeTrackMute(tracks, false);
   if (mode === 'solo') api.changeTrackSolo(guitar, true);
   if (mode === 'minus') api.changeTrackMute(guitar, true);
+}
+
+export function selectGuitarTrack(index) {
+  if (!api?.isReadyForPlayback) return;
+  const guitars = guitarTracks(api.score);
+  const track = guitars.find(track => track.index === Number(index));
+  if (!track || track === api.tracks[0]) return;
+  rangeEditor?.();
+  api.pause();
+  api.renderTracks([track]);
+  trackChanged?.(track, guitars);
+  setMix(mixMode);
+  updateRangeButton();
 }
 
 function updateRangeLoop() {
@@ -171,6 +197,7 @@ export async function openRangeEditor(button) {
   if (api !== current || !button.isConnected) return;
   const bars = current.tracks[0].staves[0].bars;
   const count = bars.length;
+  const sections = barSections(current.tracks[0], sectionStarts);
   let draft = selectedBars ? [...selectedBars] : [1, count];
   const dialog = document.createElement('dialog');
   dialog.className = 'gp-range-dialog';
@@ -180,6 +207,8 @@ export async function openRangeEditor(button) {
     <div class="gp-range-header">
       <div class="panel-head"><h2 id="gp-range-title">Діапазон тактів</h2><button type="button" class="btn gp-range-close" data-close aria-label="Закрити"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
       <p class="sub" id="gp-range-help">Задай перший і останній такт або затисни ліву кнопку миші на TAB і тягни вправо, вліво чи між рядками. Повтор охопить цілі такти. Натисни Enter, щоб застосувати вибір.</p>
+      <label class="field gp-section-field"><span>Готові секції</span><select data-section aria-describedby="gp-section-help"><option value="">Власний діапазон</option></select></label>
+      <p class="sub" id="gp-section-help"></p>
       <form class="controls" aria-describedby="gp-range-help">
         <label class="field"><span>Від такту</span><input name="first" type="number" min="1" max="${count}" required></label>
         <label class="field"><span>До такту включно</span><input name="last" type="number" min="1" max="${count}" required></label>
@@ -193,6 +222,18 @@ export async function openRangeEditor(button) {
   const form = dialog.querySelector('form');
   const first = form.elements.first;
   const last = form.elements.last;
+  const sectionSelect = dialog.querySelector('[data-section]');
+  sections.forEach((section, index) => {
+    const option = document.createElement('option');
+    option.value = index;
+    option.textContent = `${section.label} · такти ${section.first}–${section.last}`;
+    sectionSelect.append(option);
+  });
+  dialog.querySelector('#gp-section-help').textContent = sections.some(section => section.source === 'analysis')
+    ? 'Орієнтовне групування за повторенням нот і ритму. Файл не містить назв секцій; межі можна змінити вручну.'
+    : sections.some(section => section.source === 'lesson')
+      ? 'Орієнтовна розбивка уроку. Обери секцію, перевір межі на TAB і натисни «Застосувати».'
+      : 'Секції з міток Guitar Pro. Обери секцію й натисни «Застосувати».';
   const scroll = dialog.querySelector('.gp-range-scroll');
   const scoreElement = dialog.querySelector('.gp-range-score');
   const overlay = dialog.querySelector('.gp-range-overlay');
@@ -216,6 +257,8 @@ export async function openRangeEditor(button) {
     first.value = draft[0];
     last.value = draft[1];
     last.setCustomValidity('');
+    const sectionIndex = sections.findIndex(section => section.first === draft[0] && section.last === draft[1]);
+    sectionSelect.value = sectionIndex < 0 ? '' : String(sectionIndex);
     dialog.querySelector('[data-range-status]').textContent = `Такти ${draft[0]}–${draft[1]} · ${draft[1] - draft[0] + 1} з ${count}`;
     paint();
   };
@@ -241,6 +284,14 @@ export async function openRangeEditor(button) {
     backdropPress = false;
   });
   dialog.querySelector('[data-reset]').onclick = () => { draft = [1, count]; sync(); };
+  sectionSelect.onchange = () => {
+    if (sectionSelect.value === '') return;
+    const section = sections[Number(sectionSelect.value)];
+    draft = [section.first, section.last];
+    sync();
+    const rect = bounds.find(bar => bar.index === draft[0])?.rect;
+    if (rect) scroll.scrollTop = Math.max(0, rect.y - 20);
+  };
   form.addEventListener('input', () => {
     last.setCustomValidity('');
     if (!first.validity.valid || !last.validity.valid) return;
@@ -253,6 +304,8 @@ export async function openRangeEditor(button) {
   });
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Let the select commit its focused option before applying a bar range.
+    if (event.target.closest('select, option')) return;
     event.preventDefault();
     if (!event.repeat) form.requestSubmit();
   });

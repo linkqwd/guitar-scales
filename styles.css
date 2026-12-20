@@ -212,7 +212,7 @@ nav .nav-dropdown a[aria-current="page"]{background:var(--panel2);color:#855014}
   footer { flex-direction:column; }
 }
 
-/* Desktop bar-range editor; score scrolling stays inside the dialog. */
+/* Bar-range editor; score scrolling stays inside the dialog. */
 body.gp-range-open{overflow:hidden}
 .gp-range-dialog{width:min(1400px,96vw);max-width:96vw;height:92vh;max-height:92vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text)}
 .gp-range-dialog[open]{display:flex;flex-direction:column}
@@ -238,3 +238,88 @@ body.gp-range-open{overflow:hidden}
 .tab-help:not(.dismissed):is(:hover,:focus-within) .tab-tooltip{display:block}
 
 .tab-help.above .tab-tooltip{top:auto;bottom:100%}
+
+.gp-section-field{margin-top:12px;max-width:100%}
+.gp-section-field select{width:100%;max-width:100%;min-width:0}
+.gp-range-header{max-height:60%;overflow-y:auto}
+@media(max-width:600px){
+ .gp-range-header{padding:12px}
+ .gp-range-header .controls{gap:8px}
+ .gp-range-header .field{min-width:0;flex:1 1 110px}
+ .gp-range-header input{width:100%;min-width:0}
+ #gp-track{max-width:100%;min-width:0}
+}
+
+/* Shared select treatment, including the native accessible popup where supported. */
+.field{min-width:0;max-width:100%}
+select{
+ appearance:none;
+ max-width:100%;
+ min-height:44px;
+ padding:10px 40px 10px 14px;
+ border:1px solid #d6cdbd;
+ border-radius:11px;
+ background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23925817' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") right 13px center / 16px no-repeat;
+ color:var(--text);
+ font-size:14px;
+ font-weight:550;
+ line-height:1.5;
+ box-shadow:0 1px 2px #60441c08;
+ cursor:pointer;
+ transition:border-color .15s,box-shadow .15s,background-color .15s;
+}
+select:hover:not(:disabled){border-color:#bd9d6d;background-color:#fffbf3}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+select:disabled{opacity:.5;cursor:default;box-shadow:none}
+@supports (appearance:base-select){
+ select,select::picker(select){appearance:base-select}
+ select{background-image:none;padding-right:13px;gap:18px;align-items:center}
+ select::picker-icon{
+  content:"";
+  flex:none;
+  width:8px;height:8px;
+  margin:0 3px 3px auto;
+  border-right:1.8px solid var(--accent2);
+  border-bottom:1.8px solid var(--accent2);
+  transform:rotate(45deg);
+  transition:transform .15s;
+ }
+ select:open{border-color:var(--accent2);box-shadow:0 0 0 3px #d7923518}
+ select:open::picker-icon{transform:translateY(3px) rotate(225deg)}
+ select::picker(select){
+  width:max-content;
+  min-width:min(anchor-size(width),440px,calc(100vw - 24px));
+  max-width:min(440px,calc(100vw - 24px));
+  max-height:min(360px,60dvh);
+  margin-block:7px;
+  padding:6px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--panel);
+  color:var(--text);
+  box-shadow:0 14px 36px #60441c24,0 3px 8px #60441c0c;
+  overflow:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#c7b89d transparent;
+ }
+ select option{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-height:42px;
+  padding:10px 12px;
+  border-radius:8px;
+  font-size:14px;
+  font-weight:450;
+  line-height:1.4;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+ }
+ select option:checked{background:#f6e8cd;color:#744715;font-weight:650}
+ select option:hover,select option:focus{background:var(--panel2);outline:none}
+ select option:checked:hover,select option:checked:focus{background:#efdcba}
+ select option::checkmark{order:1;margin-left:auto;color:var(--accent2);font-size:15px}
+ select option:disabled{opacity:.5;cursor:default}
+}
+@media(prefers-reduced-motion:reduce){select,select::picker-icon{transition:none}}

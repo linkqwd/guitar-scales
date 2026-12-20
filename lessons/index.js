@@ -1,3 +1,4 @@
+import symphonyOfDestruction from './symphony-of-destruction.js';
 import bluesA7 from './blues-a7.js';
 import orionGp from './orion-main-riff-gp.js?v=tab-help-1';
 import orionTab from './orion-main-riff-tab.js';
@@ -5,7 +6,7 @@ import crazyTrainIntro from './crazy-train-intro.js';
 
 const groups = [
   {id: 'phrases', title: 'Фрази', description: 'Короткі фрази для соло під backing track: ритм, bands і паузи.', lessons: [bluesA7]},
-  {id: 'riffs', title: 'Рифи', description: 'Рифи з пісень: TAB, відтворення і ноти на грифі. Guitar Pro або TAB зі скриншота чи тексту.', lessons: [orionGp, orionTab, crazyTrainIntro]},
+  {id: 'riffs', title: 'Рифи', description: 'Рифи з пісень: TAB, відтворення і ноти на грифі. Guitar Pro або TAB зі скриншота чи тексту.', lessons: [orionGp, orionTab, crazyTrainIntro, symphonyOfDestruction]},
 ];
 
 // A GP lesson can supersede a text transcription without removing phrase support.

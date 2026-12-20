@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 1234",
-    "check": "node --check app.js && node --check audio.js && node --check phrase.js && node --check chords.js && node --check gp-lesson.js && for f in lessons/*.js; do node --check $f; done"
+    "check": "node --check app.js && node --check audio.js && node --check phrase.js && node --check chords.js && node --check gp-lesson.js && node --check gp-sections.js && node --test tests/*.test.js && for f in lessons/*.js; do node --check $f; done"
   }
 }

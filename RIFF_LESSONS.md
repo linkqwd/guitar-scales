@@ -11,19 +11,20 @@ There are two lesson kinds. Pick by the source the guitarist sends.
 
 Write learner-facing copy as described in [AGENTS.md](AGENTS.md). Use the [guitarist profile](GUITARIST_PROFILE.md) to choose tempo steps and practice passes.
 
-## Choose the excerpt
+## Choose the scope
 
-A lesson covers one riff, usually 2–8 bars. Ask which bars and which track if the request does not say. Do not publish a whole song: the site is public on GitHub Pages.
+For user-supplied Guitar Pro files, retain all bars and the original GP3, GP4, or GP5 format unless the guitarist requests an excerpt. Keep every guitar track and the backing tracks. Choose a rhythm guitar as the initial track when suitable; the guitarist can switch to another guitar part in the lesson. For practice, recommend looping short sections of 2–8 bars through the range modal rather than cutting the source file. Screenshot and text lessons normally cover one short riff.
 
 ## Guitar Pro file
 
-The helper scripts need [PyGuitarPro](https://pypi.org/project/PyGuitarPro/) in a virtual environment outside the repository.
+The optional helper scripts need [PyGuitarPro](https://pypi.org/project/PyGuitarPro/) in a virtual environment outside the repository. The bundled alphaTab `ScoreLoader.loadScoreFromBytes` can also inspect GP3–GP5 files directly in Node.js without installing dependencies.
 
-1. List the bars of the requested track to find the riff:
+1. Inspect all tracks, section markers, and bar counts. List the bars of a guitar track to find the riffs:
    `python tools/gp_dump.py song.gp3 "Rhythm Guitar 1"`
-2. Keep only the riff bars and the tracks the lesson plays. Keep bass and drums for the play-along modes:
+2. Copy the original file to `lessons/`, preserving all bars and tracks by default. Only if the guitarist explicitly asks for an excerpt, trim it (keep the guitar parts and bass/drums for play-along modes):
    `python tools/gp_trim.py song.gp3 lessons/<id>.gp3 34 37 "Rhythm Guitar 1,Bass,Drums"`
-3. Create `lessons/<id>.js` with `kind: 'gp'`, `file`, `track` (the exact track name), `tempo`, and the copy fields. Use `lessons/orion-main-riff-gp.js` as the template.
+3. Create `lessons/<id>.js` with `kind: 'gp'`, `file`, `source` (`gp3`, `gp4`, or `gp5`), `track` (the default guitar's exact track name), `tempo`, and the copy fields. Use `lessons/symphony-of-destruction.js` as the full-file template.
+4. Prepare the range modal's sections. File markers are read automatically. If the file lacks markers, inspect repeating riffs, transitions, and the lead guitar part, then add `barSections: [{first: 1, label: 'Intro'}, {first: 17, label: 'Main riff'}, ...]` using this file's actual bar numbers. Each section ends before the next start; the final one ends at the last bar. Cover the whole score. Clearly describe inferred names and boundaries as approximate in the lesson copy; verify the main solo on the lead guitar rather than the rhythm part. Do not assume every song has the same structure. Without markers or lesson sections, `gp-sections.js` groups exact repeating note/rhythm phrases and labels them as an approximate analysis instead of claiming Intro/Chorus/Solo names.
 
 alphaTab shows its "♪ alphaTab.net" attribution on scores with more than 10 bars or more than 2 rendered tracks. Never hide, cover, or crop it. Removing it needs permission from the maintainers: https://alphatab.net/docs/attribution
 
@@ -48,7 +49,8 @@ Both lesson kinds share these controls. Keep them working in both when you chang
 - While a phrase lesson's fretboard is visible, TAB auto-scroll is suspended without changing the saved auto-scroll preference. TAB auto-scroll applies again when the fretboard is hidden.
 - The space key starts and stops playback on any lesson page, whatever has focus. In phrase lessons it starts the example and stops whatever is playing.
 - In Guitar Pro lessons, a click on a note in the TAB stops playback, moves the cursor there, and starts from that note after the count-in. The beat cursor is not animated, so it stays on the clicked note during the count-in.
-- Guitar Pro lessons have a desktop bar-range editor below the TAB. Its modal shows the full TAB in wrapped rows; number inputs or mouse dragging select whole bars, including across rows, with edge scrolling. Apply or Enter sets the loop and cursor to that range, including after mouse selection; “Усі такти” followed by Apply restores the full loop. The close icon, Escape, or a click on the backdrop cancels edits. Opening pauses playback. With count-in enabled, every repeat of an applied bar range starts with the normal metronome count-in; with count-in disabled, repeats remain continuous. A click outside the applied range in the main TAB clears the range and starts at the clicked note.
+- Guitar Pro lessons have a bar-range editor below the TAB. Its modal shows the full TAB in wrapped rows; ready-made sections, number inputs, or mouse dragging select whole bars, including across rows, with edge scrolling. Selecting a section updates both inputs and the TAB highlight, scrolls to the section, and waits for Apply. Manual changes synchronize the section dropdown (or show a custom range). Apply or Enter sets the loop and cursor to that range, including after mouse selection; “Усі такти” followed by Apply restores the full loop. The close icon, Escape, or a click on the backdrop cancels edits. Opening pauses playback. With count-in enabled, every repeat of an applied bar range starts with the normal metronome count-in; with count-in disabled, repeats remain continuous. A click outside the applied range in the main TAB clears the range and starts at the clicked note. At 320px the header and score scroll inside the modal.
+- The guitar track dropdown includes only non-percussion, string-tuned General MIDI guitar tracks (zero-based programs 24–31). Exclude bass, drums, vocals, and other instruments from the selector while retaining them in the score for backing. Switching pauses playback, renders the selected guitar TAB, refreshes the fretboard and active-note tracking, and retains the applied bar range, mix mode, tempo, and shared playback preferences. “Тільки гітара” solos the selected guitar; “Без гітари” mutes only that selected part, leaving the other guitar and backing tracks audible. “Гітара + band” restores all tracks. Keep alphaTab attribution visible on full scores.
 - Guitar Pro lessons show fret numbers and technique marks (P.M., bends, dead notes) without rhythm stems. Mixing modes play the guitar alone, with the band, or the band without the guitar, at 50, 75, or 100% speed.
 
 ## Source preference

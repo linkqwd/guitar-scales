@@ -1,7 +1,7 @@
 import {getAudioContext, makePracticeBuffer, makePracticeCountIn, playChord, playMidi, preloadGuitar} from './audio.js';
 import {loopDuration, noteMidi, phrasePosition} from './phrase.js';
-import {lessonGroups, lessons, lessonRedirects} from './lessons/index.js?v=tab-help-1';
-import {openRangeEditor, mountScore, playPause, setAutoScroll, setCountIn, setMix, setSpeed, stopScore} from './gp-lesson.js?v=fretboard-visibility-1';
+import {lessonGroups, lessons, lessonRedirects} from './lessons/index.js?v=sections-tracks-1';
+import {openRangeEditor, mountScore, playPause, setAutoScroll, setCountIn, setMix, setSpeed, selectGuitarTrack, stopScore} from './gp-lesson.js?v=sections-tracks-1';
 import {chordGroups, chordShapes, chordFrets, newChordQuestion} from './chords.js';
 
 const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -37,7 +37,7 @@ const toneAt=(s,f)=>mod(tunings[state.tuning][s]+f);
 const scaleNotes=()=>scales[state.scale].steps.map(x=>note(state.root+x));
 const currentLesson=()=>lessons.find(lesson=>lesson.id===state.lesson);
 const groupOf=lesson=>lessonGroups.find(group=>group.lessons.includes(lesson));
-const sourceLabels={gp3:'Guitar Pro', text:'TAB з тексту', screenshot:'TAB зі скриншота'};
+const sourceLabels={gp3:'Guitar Pro', gp4:'Guitar Pro', gp5:'Guitar Pro', text:'TAB з тексту', screenshot:'TAB зі скриншота'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function options(obj,selected){return Object.entries(obj).map(([v,label])=>`<option value="${v}" ${v===selected?'selected':''}>${label}</option>`).join('');}
 function hero(k,title,desc){return `<section class="hero"><p class="eyebrow">${k}</p><h1>${title}</h1><p class="intro">${desc}</p></section>`;}
@@ -315,6 +315,7 @@ function renderGpLesson(lesson){
    <p class="sub">${lesson.meta(theoryLink)}</p>
    <div class="controls">
      <button type="button" class="btn primary" data-gp-play aria-pressed="false" disabled>Завантаження…</button>
+     <label class="field"><span>Гітарна доріжка</span><select id="gp-track" disabled><option>Завантаження…</option></select></label>
      <label class="field"><span>Що грає</span><select id="gp-mix">${options({solo:'Тільки гітара',band:'Гітара + band',minus:'Без гітари'},'solo')}</select></label>
      <label class="field"><span>Темп</span><select id="gp-speed">${options({'0.5':'50%','0.75':'75%','1':'100%'},'1')}</select></label>
    </div>
@@ -365,9 +366,12 @@ function renderGpLesson(lesson){
  mountScore(app.querySelector('#gp-score'),lesson,{
   autoScroll:progress.playback.autoScroll,
   countIn:progress.playback.countIn,
-  onScore(track){
+  onScore(track, guitars){
    if(!button.isConnected) return;
    guitarTrack=track;
+   const selector=app.querySelector('#gp-track');
+   selector.innerHTML=guitars.map(guitar=>`<option value="${guitar.index}">${esc(guitar.name.trim())}</option>`).join('');
+   selector.value=String(track.index);
    const staff=track.staves[0];
    const tuning=staff.stringTuning.tunings;
    const strings=Object.fromEntries(tuning.map((midi,index)=>[tuning.length-index,midi]));
@@ -387,13 +391,14 @@ function renderGpLesson(lesson){
    });
   },
   onBeats(beats){
-   if(button.isConnected) showGpBeats(beats,lesson.track);
+   if(button.isConnected) showGpBeats(beats,guitarTrack?.name.trim());
   },
   onReady(){
    if(!button.isConnected) return;
-   setMix(app.querySelector('#gp-mix').value,lesson.track);
+   setMix(app.querySelector('#gp-mix').value);
    setSpeed(Number(app.querySelector('#gp-speed').value));
    button.disabled=false;
+   app.querySelector('#gp-track').disabled=false;
    app.querySelector('[data-gp-range]').disabled=false;
    app.querySelector('[data-practice-visual]').disabled=false;
    button.textContent='Відтворити';
@@ -799,7 +804,8 @@ app.addEventListener('change',e=>{
   render();
   playQuestion();
  }
- else if(el.id==='gp-mix') setMix(el.value,currentLesson().track);
+ else if(el.id==='gp-track') selectGuitarTrack(el.value);
+ else if(el.id==='gp-mix') setMix(el.value);
  else if(el.id==='gp-speed') setSpeed(Number(el.value));
  else if(el.id==='autoscroll-option'){progress.playback.autoScroll=el.checked;save();setAutoScroll(el.checked);}
  else if(el.id==='countin-option'){progress.playback.countIn=el.checked;save();setCountIn(el.checked);}
