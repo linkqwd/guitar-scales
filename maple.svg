@@ -8,13 +8,4 @@
 </defs>
 <path fill="url(#wood)" d="M0 0h1000v250H0z"/>
 <path filter="url(#grain)" opacity=".15" d="M0 0h1000v250H0z" style="mix-blend-mode:multiply"/>
-<g fill="none" stroke="#ad7632" stroke-width=".7" opacity=".22">
- <path d="M0 20 Q180 12 360 23 T700 19 T1000 18"/>
- <path d="M0 49 Q150 53 310 45 T610 49 T1000 45"/>
- <path d="M0 79 Q220 71 425 82 T750 76 T1000 81"/>
- <path d="M0 105 Q190 112 380 102 T700 108 T1000 103"/>
- <path d="M0 139 Q180 132 350 140 T700 136 T1000 140"/>
- <path d="M0 165 Q210 171 430 162 T750 168 T1000 164"/>
- <path d="M0 195 Q170 189 350 197 T700 192 T1000 196"/>
- <path d="M0 228 Q200 234 400 225 T700 231 T1000 226"/>
-</g></svg>
+</svg>

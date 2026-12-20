@@ -14,9 +14,10 @@ Open http://localhost:1234. No npm dependencies are required. Alternatively, ser
 
 ## Sections
 
-- **Scales** — select a root, scale and tuning; switch between note and interval labels. Click a fret to hear a synthesized pitch. Major and natural minor scales include selectable diatonic triads.
-- **Notes** — identify a highlighted fret. Answers use sharp note names. Accuracy and best streak are saved locally.
-- **Learning** — check off practice tasks in a six-lesson blues and classic-rock curriculum.
+- **Scales** — explore scales and listen to sampled guitar notes. Select a basic major, minor, or dominant seventh chord to see and hear its guitar fingering. Major and natural minor scales also include selectable diatonic triads.
+- **Notes** — identify a highlighted fret, or switch to Chords to identify major, minor, and dominant seventh chords by shape or sound. The two modes track accuracy and best streak separately.
+- **Learning** — practice a four-bar blues-rock shuffle with a whole-step bend and an improvised ending with tablature, a four-bar A7 backing loop with drums, bass, and rhythm guitar, a played example, and a listening checklist.
+- **Theory** — open lesson terms in a separate tab for fretboard examples and short practice prompts.
 
 Progress is saved in browser localStorage under `fretroom-progress-v1`. It stays in the current browser and is not synced. Clearing browser storage removes progress.
 

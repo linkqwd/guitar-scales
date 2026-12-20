@@ -1,44 +1,42 @@
-# Профіль гітариста
+# Guitarist profile
 
-Цей файл містить контекст про гітариста та його навчальні цілі. Майбутнім агентам слід використовувати його для персоналізації занять і доповнювати розділ прогресу лише новими фактами, підтвердженими самим гітаристом.
+## Long-term goal
 
-## Поточний досвід
+Be able to pick up an electric guitar and improvise a blues or hard rock solo on the spot. The guitarist can already run through pentatonic patterns and wants to turn those notes into expressive phrases. Becoming a virtuoso is outside the scope of this goal.
 
-- Грає на електрогітарі.
-- Знає пентатоніку.
-- Знає мажорну гаму C по всьому грифу.
-- Має базові навички alternate picking.
+## Current experience
 
-## Музичні орієнтири
+- Plays electric guitar.
+- Can play pentatonic scale patterns and knows the C major scale across the fretboard.
+- Has basic alternate picking skills.
 
-- Billy Gibbons — блюзове фразування, грув і виразність.
-- Jimmy Page — рифи, мелодичні ходи та енергійна подача.
-- John Fogerty — простота звучання, сильний ритм і велика динаміка.
+## Musical references
 
-Бажаний напрям — гітарист старої школи. Подобається простий музичний матеріал із виразною динамікою та характером.
+- Billy Gibbons — blues phrasing, groove, and expression.
+- Jimmy Page — riffs, melodic lines, and energetic delivery.
+- John Fogerty — a simple sound, strong rhythm, and a wide dynamic range.
 
-## Навчальні цілі
+The guitarist likes old-school playing and simple musical ideas with distinctive dynamics and character.
 
-- Розвивати фразування, ритм, динаміку й написання рифів.
-- Краще орієнтуватися в нотах і гамах на грифі.
-- Вивчати зв'язок гам з акордами.
-- Практикувати бенди, вібрато, паузи й контроль атаки.
-- Будувати навички через конкретні вправи, табулатури та поступовий план занять.
+## Learning goals
 
-## Контекст застосунку
+- Develop phrasing, rhythm, dynamics, and riff writing.
+- Locate notes and scales more confidently across the fretboard.
+- Explore how scales relate to chords.
+- Practice bends, vibrato, rests, and control over pick attack.
+- Build these skills through specific exercises, tablature, and a progressive practice plan.
 
-У проєкті guitar-scales створюється браузерний застосунок для практики. Його розділи — Scales, Notes і Learning. Прогрес наразі зберігається локально в браузері через localStorage, тому дані між пристроями не синхронізуються.
+## Practice guidance
 
-## Нотатки прогресу
+Build on the guitarist's existing skills. Give beginner explanations when requested. Draw examples from blues and classic rock, with an emphasis on groove, simple riffs, and dynamic contrast.
 
-Додавай сюди датовані записи після того, як гітарист повідомить про виконані заняття, нові навички чи труднощі. Не роби висновків про прогрес лише на основі наявності завдань у застосунку.
+## App context
 
-| Дата | Що практикував | Що виходить краще | Наступний фокус |
+Fretroom is a browser-based practice app with Scales, Notes, and Learning sections. It saves progress in localStorage in the current browser. Progress stays on that device and browser.
+
+## Progress notes
+
+Add a dated entry when the guitarist reports a completed session, a new skill, or a difficulty. Confirm what the guitarist has mastered before recording an improvement. Assigned exercises alone do not establish progress.
+
+| Date | What I practiced | What improved | Next focus |
 |---|---|---|---|
-| Ще не записано | | | |
-
-## Поради майбутнім агентам
-
-- Не починай із базових пояснень для повного новачка, якщо гітарист цього не попросить.
-- Підбирай приклади навколо блюзу й класичного року, з акцентом на грув, прості рифи та динамічний контраст.
-- Уточнюй, що саме гітарист уже опанував, перш ніж позначати це як прогрес.
