@@ -29,8 +29,8 @@ jobs:
       - name: Stage site files
         run: |
           mkdir -p dist
-          cp index.html styles.css maple.svg app.js audio.js blues-phrase.js chords.js dist/
-          cp -R audio vendor dist/
+          cp index.html styles.css maple.svg app.js audio.js phrase.js chords.js gp-lesson.js dist/
+          cp -R audio vendor lessons dist/
       - name: Upload site
         uses: actions/upload-pages-artifact@v4
         with:
