@@ -1,4 +1,5 @@
 import {barSections, guitarTracks} from './gp-sections.js';
+import {restartPlayback} from './gp-playback.js';
 
 const vendor = new URL('./vendor/alphatab-1.9.0/', import.meta.url).href;
 let library;
@@ -10,12 +11,14 @@ let rangeChanged = null;
 let trackChanged = null;
 let sectionStarts = [];
 let mixMode = 'solo';
+let cancelRestart = () => {};
 
 function themeColor(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 export function stopScore() {
+  cancelRestart();
   rangeEditor?.();
   selectedBars = null;
   rangeButton = null;
@@ -133,7 +136,14 @@ export async function mountScore(element, lesson, {autoScroll, countIn, onReady,
 }
 
 export function playPause() {
+  cancelRestart();
   api?.playPause();
+}
+
+export function restartScore() {
+  cancelRestart();
+  const current = api;
+  cancelRestart = restartPlayback(current, () => api === current && !rangeEditor);
 }
 
 export function setAutoScroll(on) {
@@ -165,6 +175,7 @@ export function setMix(mode) {
 }
 
 export function selectGuitarTrack(index) {
+  cancelRestart();
   if (!api?.isReadyForPlayback) return;
   const guitars = guitarTracks(api.score);
   const track = guitars.find(track => track.index === Number(index));
@@ -191,6 +202,7 @@ function updateRangeButton() {
 export async function openRangeEditor(button) {
   const current = api;
   if (!current?.isReadyForPlayback || rangeEditor) return;
+  cancelRestart();
   current.pause();
   rangeButton = button;
   const alphaTab = await library;

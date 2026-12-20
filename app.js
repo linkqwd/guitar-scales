@@ -1,7 +1,7 @@
 import {getAudioContext, makePracticeBuffer, makePracticeCountIn, playChord, playMidi, preloadGuitar} from './audio.js';
 import {loopDuration, noteMidi, phrasePosition} from './phrase.js';
 import {lessonGroups, lessons, lessonRedirects} from './lessons/index.js?v=sections-tracks-1';
-import {openRangeEditor, mountScore, playPause, setAutoScroll, setCountIn, setMix, setSpeed, selectGuitarTrack, stopScore} from './gp-lesson.js?v=sections-tracks-1';
+import {openRangeEditor, mountScore, playPause, restartScore, setAutoScroll, setCountIn, setMix, setSpeed, selectGuitarTrack, stopScore} from './gp-lesson.js?v=restart-1';
 import {chordGroups, chordShapes, chordFrets, newChordQuestion} from './chords.js';
 
 const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -280,7 +280,7 @@ function renderPhraseLesson(lesson){
      <button type="button" class="btn primary" data-practice-audio="backing" aria-pressed="false">${lesson.backing.label}</button>
      <button type="button" class="btn" data-practice-audio="example" aria-pressed="false">Послухати приклад</button>
    </div>
-   <p class="sub">${lesson.listenNote(theoryLink)} Пробіл запускає приклад і зупиняє будь-яке відтворення.</p>
+   <p class="sub">${lesson.listenNote(theoryLink)} Пробіл запускає приклад і зупиняє будь-яке відтворення. R перезапускає поточний режим із початку.</p>
    <p class="feedback" id="practice-audio-status" role="status"></p>
  </section>
  <section class="panel">
@@ -319,7 +319,7 @@ function renderGpLesson(lesson){
      <label class="field"><span>Що грає</span><select id="gp-mix">${options({solo:'Тільки гітара',band:'Гітара + band',minus:'Без гітари'},'solo')}</select></label>
      <label class="field"><span>Темп</span><select id="gp-speed">${options({'0.5':'50%','0.75':'75%','1':'100%'},'1')}</select></label>
    </div>
-   <p class="sub">Якщо увімкнено «Відлік метрономом», перед запуском звучать 4 кліки. Риф повторюється, доки не натиснеш «Зупинити» або пробіл.</p>
+   <p class="sub">Якщо увімкнено «Відлік метрономом», перед запуском звучать 4 кліки. Риф повторюється, доки не натиснеш «Зупинити» або пробіл. R перезапускає з першого такту обраного діапазону, а без діапазону — з початку уроку.</p>
    <p class="feedback" id="gp-status" role="status"></p>
  </section>
  <section class="panel">
@@ -835,12 +835,18 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(document.querySelector('.gp-range-dialog[open]')) return;
- if(e.code!=='Space' || state.route!=='learning' || !currentLesson()) return;
+ const restart=e.code==='KeyR';
+ if((e.code!=='Space' && !restart) || state.route!=='learning' || !currentLesson()) return;
+ if(e.isComposing || (restart && (e.altKey || e.ctrlKey || e.metaKey))) return;
  if(e.target.closest?.('textarea,[contenteditable],input:not([type="checkbox"])')) return;
  e.preventDefault();
  if(e.repeat) return;
- if(currentLesson().kind==='gp') playPause();
- else togglePracticeAudio(practiceAudio.mode ?? 'example');
+ if(currentLesson().kind==='gp') restart ? restartScore() : playPause();
+ else if(restart){
+  const mode=practiceAudio.mode ?? 'example';
+  stopPracticeAudio();
+  togglePracticeAudio(mode);
+ }else togglePracticeAudio(practiceAudio.mode ?? 'example');
 });
 preloadGuitar();
 window.addEventListener('hashchange',route);
