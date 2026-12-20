@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="250" viewBox="0 0 1000 250" preserveAspectRatio="none">
+<defs>
+ <filter id="grain" x="0" y="0" width="100%" height="100%">
+  <feTurbulence type="fractalNoise" baseFrequency=".009 .32" numOctaves="3" seed="12" stitchTiles="stitch"/>
+  <feColorMatrix type="saturate" values="0"/>
+ </filter>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#f8dfa9"/><stop offset=".18" stop-color="#f2d293"/><stop offset=".55" stop-color="#efd093"/><stop offset=".85" stop-color="#edc887"/><stop offset="1" stop-color="#dfb471"/></linearGradient>
+</defs>
+<path fill="url(#wood)" d="M0 0h1000v250H0z"/>
+<path filter="url(#grain)" opacity=".15" d="M0 0h1000v250H0z" style="mix-blend-mode:multiply"/>
+<g fill="none" stroke="#ad7632" stroke-width=".7" opacity=".22">
+ <path d="M0 20 Q180 12 360 23 T700 19 T1000 18"/>
+ <path d="M0 49 Q150 53 310 45 T610 49 T1000 45"/>
+ <path d="M0 79 Q220 71 425 82 T750 76 T1000 81"/>
+ <path d="M0 105 Q190 112 380 102 T700 108 T1000 103"/>
+ <path d="M0 139 Q180 132 350 140 T700 136 T1000 140"/>
+ <path d="M0 165 Q210 171 430 162 T750 168 T1000 164"/>
+ <path d="M0 195 Q170 189 350 197 T700 192 T1000 196"/>
+ <path d="M0 228 Q200 234 400 225 T700 231 T1000 226"/>
+</g></svg>

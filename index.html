@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17171d">
+  <title>Fretroom — Guitar practice studio</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#scales" aria-label="Fretroom home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Fretroom<small>GUITAR STUDIO</small></span></a>
+      <nav aria-label="Main navigation">
+        <a href="#scales" data-route="scales">Scales</a>
+        <a href="#notes" data-route="notes">Notes</a>
+        <a href="#learning" data-route="learning">Learning</a>
+      </nav>
+      <div class="local-status"><span class="status-dot"></span> Local workspace</div>
+    </header>
+    <main id="app"></main>
+    <footer>Fretroom <span>Practice studio · Progress saved on this device</span></footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
