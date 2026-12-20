@@ -9,7 +9,13 @@ The guitar sampler uses [Tone.js Sampler](https://tonejs.github.io/docs/15.5.79/
 1. Serve the selected WAV files from the app. Start with one take per sampled pitch and spread the samples across the full fretboard range, MIDI 38–76 including Drop D. Check the lowest and highest notes for audible pitch-shifting artifacts.
 2. Give `Tone.Sampler` a map from MIDI note numbers to the corresponding sample URLs. The sampler fills gaps by repitching nearby recordings. Pin the Tone.js version and use a browser-compatible build with Fretroom's static server.
 3. Start audio from a user gesture. Preload and reuse one sampler for interactive playback, and keep the existing synthesized note available while a sample is loading or if it fails. Keep one live audio context for playback.
-4. Route fret clicks through the existing string-and-fret to MIDI calculation. For the Learning example (**Послухати приклад**), use the same guitar samples and match the tab pitches and timing. The tab and audio share the pitches, fingerings, bend, and triplet-grid timing in `blues-phrase.js`. The bend uses playback-rate automation to move from D to E. Schedule all samples in the offline rendering context.
+4. Route fret clicks through the existing string-and-fret to MIDI calculation. For the Learning example (**Послухати приклад**), use the same guitar samples and match the tab pitches and timing. The tab and audio share the pitches, fingerings, bend, and step-grid timing of the lesson module in `lessons/`; `phrase.js` converts steps to time. The bend uses playback-rate automation to move from D to E. Schedule all samples in the offline rendering context.
+
+Lessons with `tone: 'drive'` route the example through `Tone.Distortion` and a gain stage. Notes marked `dead` play as short, quiet hits.
+
+## Guitar Pro lessons
+
+Guitar Pro lessons use [alphaTab](https://alphatab.net/) 1.9.0 for TAB rendering and playback. It has its own synthesizer, audio context, and SoundFont, separate from the Tone.js samples. Stop it when leaving the lesson (`stopScore` in `gp-lesson.js`). Mixing modes use `changeTrackSolo` and `changeTrackMute` on the file's tracks, and the tempo control sets `playbackSpeed`.
 
 ## Backing tracks
 
@@ -22,6 +28,7 @@ The A7 backing control (**Увімкнути A7 backing**) plays a one-bar metro
 - Guitar: FreePats FSBS Electric Guitar Clean #1, compact bridge pickup set, 2026-08-07. The eleven filenames use their SFZ root MIDI numbers. Samples were converted to mono WAV, trimmed, faded, and peak leveled. [FreePats source](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html) · [CC0 license](audio/guitar/LICENSE.txt)
 - Drums: Virtuosity Drums by Versilian Studios and Karoryfer Samples, performed by Austin McMahon. Bass: Karoryfer Meatbass. Both are CC0 recordings sourced from [Keyboardia's documented sample adaptation](https://github.com/adewale/keyboardia/blob/aa67598560f8eaf2509a3ad4bc73edee2f8bea8a/app/public/instruments/LICENSE.md). The selected hits and pitches were converted to mono WAV, trimmed, faded, and peak leveled. The bass filenames reflect the source pitches.
 - Tone.js: the pinned npm browser bundle is in `vendor/`. It is served locally and comes with its [MIT license](vendor/tone-LICENSE.txt).
+- alphaTab 1.9.0: the ES module, worker, and worklet builds from the `@coderline/alphatab` npm package are in `vendor/alphatab-1.9.0/` under the [MPL-2.0 license](vendor/alphatab-1.9.0/LICENSE.txt). The Bravura font is under the [SIL Open Font License](vendor/alphatab-1.9.0/font/Bravura-OFL.txt). The SONiVOX SoundFont (`sonivox.sf3`) is under the [Apache License 2.0](vendor/alphatab-1.9.0/soundfont/LICENSE.txt).
 
 ## Checks before shipping
 
