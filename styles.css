@@ -166,6 +166,11 @@ nav .nav-dropdown a[aria-current="page"]{background:var(--panel2);color:#855014}
   gap:var(--section-spacing);
 }
 .practice-tabs { gap:var(--space-4); }
+.practice-tabs.is-single-row { display:flex;gap:0;overflow-x:auto;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:var(--space-4); }
+.practice-tabs.is-single-row>div { flex:none;background:none;border:0;border-radius:0;padding:0; }
+.practice-tabs.is-single-row h3 { width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.practice-tabs.is-single-row pre { overflow-x:visible; }
+.practice-tabs.is-single-row>div+div .tab-lead { display:none; }
 
 .panel > :where(p,ol,dl) { margin-block:0; }
 .panel > * + * { margin-block-start:var(--space-4); }

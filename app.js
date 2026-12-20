@@ -15,7 +15,7 @@ const scales = {
 const tunings = {standard:[64,59,55,50,45,40],dropD:[64,59,55,50,45,38]};
 const key = 'fretroom-progress-v1';
 const trainerTotals = () => ({attempts:0,correct:0,best:0});
-const playbackDefaults = () => ({countIn:true, autoScroll:true});
+const playbackDefaults = () => ({countIn:true, autoScroll:true, singleRow:false});
 const initial = () => ({tasks:{}, ...trainerTotals(), chords:trainerTotals(), playback:playbackDefaults()});
 let progress = initial();
 try {
@@ -237,10 +237,10 @@ function phraseTab(lesson){
     const fret=fretText(n);
     return `<span data-tab-note="${step}">${fret}</span>${'-'.repeat(width-fret.length)}`;
    });
-   return `${string} | ${cells.join('')}|`;
+   return `<span class="tab-lead">${string} | </span>${cells.join('')}|`;
   });
-  const countRow=`  | ${lesson.counts.map(([step,count])=>`<span data-tab-count="${step}">${count}</span>${' '.repeat(width-count.length)}`).join('')}|`;
-  const noteRow=`  | ${steps.map((step,i)=>labels[i] ? `<span data-tab-note="${step}">${labels[i]}</span>${' '.repeat(width-labels[i].length)}` : ' '.repeat(width)).join('')}|`;
+  const countRow=`<span class="tab-lead">  | </span>${lesson.counts.map(([step,count])=>`<span data-tab-count="${step}">${count}</span>${' '.repeat(width-count.length)}`).join('')}|`;
+  const noteRow=`<span class="tab-lead">  | </span>${steps.map((step,i)=>labels[i] ? `<span data-tab-note="${step}">${labels[i]}</span>${' '.repeat(width-labels[i].length)}` : ' '.repeat(width)).join('')}|`;
   const spoken=notes.map(n=>{
    const beat=Math.floor(n.step/lesson.stepsPerBeat)+1;
    const time=n.step%lesson.stepsPerBeat===0 ? `доля ${beat}` : `upbeat після долі ${beat}`;
@@ -252,8 +252,9 @@ function phraseTab(lesson){
 function theoryLink(section, label){
  return `<a class="theory-link" href="#theory/${section}" target="_blank" rel="noopener" aria-label="${label}, відкрити пояснення в новій вкладці">${label}</a>`;
 }
-function playbackOptions(){
+function playbackOptions(phrase=false){
  return `<div class="practice-options">
+   ${phrase?`<label class="task practice-option"><input type="checkbox" id="singlerow-option" ${progress.playback.singleRow?'checked':''}><span>Один рядок TAB</span></label>`:''}
    <label class="task practice-option"><input type="checkbox" id="countin-option" ${progress.playback.countIn?'checked':''}><span>Відлік метрономом</span></label>
    <label class="task practice-option"><input type="checkbox" id="autoscroll-option" ${progress.playback.autoScroll?'checked':''}><span>Автопрокрутка TAB</span></label>
  </div>`;
@@ -287,7 +288,7 @@ function renderPhraseLesson(lesson){
    <div class="panel-head">
      <h2>Табулатура</h2>
      <div class="panel-tools">
-       ${playbackOptions()}
+       ${playbackOptions(true)}
        <button type="button" class="btn" data-practice-visual aria-expanded="false" aria-controls="practice-fretboard">Показати на грифі</button>
      </div>
    </div>
@@ -296,7 +297,7 @@ function renderPhraseLesson(lesson){
      <div aria-hidden="true">${board('practice')}</div>
    </div>
    ${lesson.tabIntro(theoryLink)}
-   <div class="practice-tabs">${lesson.bars.map(phraseTab(lesson)).join('')}</div>
+   <div class="practice-tabs${progress.playback.singleRow?' is-single-row':''}">${lesson.bars.map(phraseTab(lesson)).join('')}</div>
    ${lesson.tabOutro(theoryLink)}
  </section>
  ${lesson.sections(theoryLink)}
@@ -559,12 +560,14 @@ function revealPracticeFret(fret){
 }
 
 function revealTabPosition(tab,newBar){
- if(newBar) tab.scrollIntoView({block:'center',behavior:'smooth'});
- const pre=tab.querySelector('pre');
- const marker=pre.querySelector('.is-playing');
- if(!marker || pre.scrollWidth<=pre.clientWidth) return;
- const box=pre.getBoundingClientRect(), spot=marker.getBoundingClientRect();
- if(spot.left<box.left || spot.right>box.right) pre.scrollLeft+=spot.left-box.left-box.width/2;
+ const row=tab.closest('.is-single-row');
+ const viewport=row ?? tab.querySelector('pre');
+ if(newBar) (row ?? tab).scrollIntoView({block:'center',inline:'nearest',behavior:'smooth'});
+ const marker=tab.querySelector('pre .is-playing');
+ if(!marker || viewport.scrollWidth<=viewport.clientWidth) return;
+ const box=viewport.getBoundingClientRect(), spot=marker.getBoundingClientRect();
+ if(row) viewport.scrollTo({left:viewport.scrollLeft+spot.left-box.left-box.width/3,behavior:'smooth'});
+ else if(spot.left<box.left || spot.right>box.right) viewport.scrollLeft+=spot.left-box.left-box.width/2;
 }
 
 function startPracticeVisualization(lesson, context, start, duration){
@@ -808,6 +811,7 @@ app.addEventListener('change',e=>{
  else if(el.id==='gp-mix') setMix(el.value);
  else if(el.id==='gp-speed') setSpeed(Number(el.value));
  else if(el.id==='autoscroll-option'){progress.playback.autoScroll=el.checked;save();setAutoScroll(el.checked);}
+ else if(el.id==='singlerow-option'){progress.playback.singleRow=el.checked;save();app.querySelector('.practice-tabs')?.classList.toggle('is-single-row',el.checked);}
  else if(el.id==='countin-option'){progress.playback.countIn=el.checked;save();setCountIn(el.checked);}
  else if(state.route==='learning' && Object.hasOwn(currentLesson()?.checks ?? {},el.dataset.task)){progress.tasks[el.dataset.task]=el.checked;save();}
 });

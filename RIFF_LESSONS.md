@@ -31,6 +31,12 @@ alphaTab shows its "♪ alphaTab.net" attribution on scores with more than 10 ba
 ## Screenshot, PDF, or text TAB
 
 1. Read the strings, frets, and rhythm. A text TAB usually has no note lengths. If the tempo or rhythm is not given, ask before writing the lesson.
+   - When the guitarist asks you to work out the rhythm, or sends a video-lesson transcript, rebuild the TAB from these sources instead of spreading the TAB's notes across a bar. `lessons/simple-man-intro.js` is the example.
+   - A lesson teacher's spoken note order (“G D A, then up to the B”) and count (“one and two and”) outrank the column spacing of a text TAB. Use them to set `stepsPerBeat`, the notes in each bar, and the bar count. A chord may take more than one bar.
+   - Put pickups such as walk-ups at the end of the previous bar, so the target note falls on beat 1.
+   - Take the tempo and meter from published sheet music or song-analysis sites. A slow pulse with a double-time feel (60 vs 120 BPM) is the same note rate: pick the reading that matches the teacher's count.
+   - Mention the original tuning (for example, Eb tuning) and a simpler version the teacher gives (such as a strumming pattern). Mention other parts the lesson leaves out (such as a chorus lick) in the copy.
+   - When a bar has fewer notes than steps, choose the length yourself and say in the lesson copy which note is approximate. Keep a short code comment that the note order comes from a video lesson.
 2. Create `lessons/<id>.js` with `kind: 'phrase'`. Use `lessons/orion-main-riff-tab.js` as the template.
    - `stepsPerBeat`: 2 for eighths, 3 for a shuffle or triplets, 4 for sixteenths.
    - `counts`: the steps shown as TAB columns and their count labels. A note on a step that is not listed does not appear in the TAB.
@@ -46,6 +52,7 @@ Both lesson kinds share these controls. Keep them working in both when you chang
 - **Відлік метрономом** and **Автопрокрутка TAB** checkboxes sit in the Табулатура panel header. Their values are shared by all lessons and saved in localStorage (`fretroom-progress-v1`, field `playback`). Both default to on.
 - With count-in on, every start plays 4 clicks first: the play button, the space key, the example, the backing, and a click on the TAB. With it off, playback starts at once.
 - With auto-scroll on, the view follows the sounding note: alphaTab scrolls its single TAB row, and phrase lessons center the playing bar vertically in the viewport and scroll the bar's TAB block sideways on narrow screens. The fretboard always follows the note.
+- Phrase lessons also have a **Один рядок TAB** checkbox, saved in the same `playback` field (`singleRow`, default off). When on, the bars join into one continuous TAB strip in a single block that scrolls sideways: no gaps, string names only before the first bar, a bar line between bars, and each bar's title above it. Auto-scroll then keeps the sounding note about a third from the left edge, like the single GP row. Toggling it does not stop playback. GP lessons already use one row, so they do not show this checkbox.
 - While a phrase lesson's fretboard is visible, TAB auto-scroll is suspended without changing the saved auto-scroll preference. TAB auto-scroll applies again when the fretboard is hidden.
 - The space key starts and stops playback on any lesson page, whatever has focus. In phrase lessons it starts the example and stops whatever is playing.
 - The physical R key restarts playback with the shared count-in preference. Guitar Pro restarts at the first bar of the applied range, or the score start when no range is applied, retaining the selected track, mix and speed. Phrase lessons restart the current playback mode, defaulting to the example when stopped. Ignore R while editing text, while the range modal is open, and with Ctrl, Alt, or Meta; held-key repeats do not retrigger it.
