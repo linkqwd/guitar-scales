@@ -44,10 +44,18 @@ Both lesson kinds share these controls. Keep them working in both when you chang
 
 - **Відлік метрономом** and **Автопрокрутка TAB** checkboxes sit in the Табулатура panel header. Their values are shared by all lessons and saved in localStorage (`fretroom-progress-v1`, field `playback`). Both default to on.
 - With count-in on, every start plays 4 clicks first: the play button, the space key, the example, the backing, and a click on the TAB. With it off, playback starts at once.
-- With auto-scroll on, the view follows the sounding note: alphaTab scrolls its single TAB row, and phrase lessons scroll the page to the playing bar and the bar's TAB block sideways on narrow screens. The fretboard always follows the note.
+- With auto-scroll on, the view follows the sounding note: alphaTab scrolls its single TAB row, and phrase lessons center the playing bar vertically in the viewport and scroll the bar's TAB block sideways on narrow screens. The fretboard always follows the note.
+- While a phrase lesson's fretboard is visible, TAB auto-scroll is suspended without changing the saved auto-scroll preference. TAB auto-scroll applies again when the fretboard is hidden.
 - The space key starts and stops playback on any lesson page, whatever has focus. In phrase lessons it starts the example and stops whatever is playing.
 - In Guitar Pro lessons, a click on a note in the TAB stops playback, moves the cursor there, and starts from that note after the count-in. The beat cursor is not animated, so it stays on the clicked note during the count-in.
+- Guitar Pro lessons have a desktop bar-range editor below the TAB. Its modal shows the full TAB in wrapped rows; number inputs or mouse dragging select whole bars, including across rows, with edge scrolling. Apply or Enter sets the loop and cursor to that range, including after mouse selection; “Усі такти” followed by Apply restores the full loop. The close icon, Escape, or a click on the backdrop cancels edits. Opening pauses playback. With count-in enabled, every repeat of an applied bar range starts with the normal metronome count-in; with count-in disabled, repeats remain continuous. A click outside the applied range in the main TAB clears the range and starts at the clicked note.
 - Guitar Pro lessons show fret numbers and technique marks (P.M., bends, dead notes) without rhythm stems. Mixing modes play the guitar alone, with the band, or the band without the guitar, at 50, 75, or 100% speed.
+
+## Source preference
+
+When a GP lesson replaces a transcription of the same riff, set `replaces` to the phrase lesson id. The registry shows only the GP lesson and redirects the old phrase URL to it. Keep the phrase module and renderer for lessons supplied only as screenshots, PDFs, or text TAB.
+
+GP lessons include a “Що тренує цей риф” explanation. “Показати на грифі” displays the selected guitar track's tuning and fret positions directly from the GP score, highlighting its active beats during playback in every mixing mode. An applied bar range limits fretboard markers to pitched notes used in those bars, updating immediately when the range changes. Resetting the range restores markers for the full excerpt; dead notes do not create pitched markers. In both lesson kinds, showing or hiding the fretboard only changes its visibility and leaves playback unchanged. The GP TAB retains its independent auto-scroll preference.
 
 ## Register and check
 
@@ -55,3 +63,5 @@ Both lesson kinds share these controls. Keep them working in both when you chang
 2. Run `npm run check`.
 3. Open `#learning/<id>` from `npm start` at desktop width and at 320px. Play the example and check that the TAB, the fretboard highlight, and the sound line up.
 4. Ask the guitarist to compare the example with the original recording by ear. An agent cannot hear the audio.
+
+GP lesson modules can provide `tabHelp` for contextual TAB explanations. The renderer shows it from the “Табулатура” heading and info icon on hover or keyboard focus; Escape dismisses it. Keep tuning details in `tabIntro` so they remain visible.

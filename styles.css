@@ -124,7 +124,7 @@ nav .nav-dropdown a[aria-current="page"]{background:var(--panel2);color:#855014}
 .lesson-card .tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:#925817}
 .eyebrow a{text-decoration:underline;text-underline-offset:3px}
 
-.gp-viewport{overflow-x:auto;overflow-y:hidden;min-height:120px;position:relative}
+.gp-viewport{isolation:isolate;overflow-x:auto;overflow-y:hidden;min-height:120px;position:relative}
 .practice-options{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5)}
 .practice-option{align-items:center}
 .practice-option input{margin:0}
@@ -211,3 +211,30 @@ nav .nav-dropdown a[aria-current="page"]{background:var(--panel2);color:#855014}
   .panel-tools { justify-content:flex-start; }
   footer { flex-direction:column; }
 }
+
+/* Desktop bar-range editor; score scrolling stays inside the dialog. */
+body.gp-range-open{overflow:hidden}
+.gp-range-dialog{width:min(1400px,96vw);max-width:96vw;height:92vh;max-height:92vh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text)}
+.gp-range-dialog[open]{display:flex;flex-direction:column}
+.gp-range-dialog::backdrop{background:#17171d99}
+.gp-range-header{padding:20px;border-bottom:1px solid var(--line);flex-shrink:0}
+.gp-range-header .controls{margin-top:16px}
+.gp-range-header input{width:130px;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text)}
+.gp-range-scroll{overflow:auto;position:relative;flex:1;min-height:0;user-select:none;cursor:crosshair}
+.gp-range-score{position:relative}
+.gp-range-overlay{position:absolute;inset:0;pointer-events:none}
+.gp-range-selected{position:absolute;background:#d7923533;border:1px solid #a6652580;pointer-events:none}
+
+.gp-range-header form > .btn{min-height:40px}
+.gp-range-header [data-range-status]{margin:0;height:40px;display:flex;align-items:center}
+.gp-range-close{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:8px;flex-shrink:0}
+
+.tab-help{position:relative}
+.tab-help-trigger{display:flex;align-items:center;gap:8px;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:help}
+.tab-help-trigger svg{display:block;color:var(--muted);flex-shrink:0;transform:translateY(1px)}
+.tab-tooltip{display:none;position:absolute;top:100%;left:0;z-index:15;width:min(520px,calc(100vw - 64px));max-height:min(60vh,var(--tab-help-height,60vh));overflow-y:auto;padding:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 25px #60441c26;font-size:14px;line-height:1.55}
+.tab-tooltip p{margin:0}
+.tab-tooltip p+p{margin-top:12px}
+.tab-help:not(.dismissed):is(:hover,:focus-within) .tab-tooltip{display:block}
+
+.tab-help.above .tab-tooltip{top:auto;bottom:100%}

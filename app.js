@@ -1,7 +1,7 @@
 import {getAudioContext, makePracticeBuffer, makePracticeCountIn, playChord, playMidi, preloadGuitar} from './audio.js';
 import {loopDuration, noteMidi, phrasePosition} from './phrase.js';
-import {lessonGroups, lessons} from './lessons/index.js';
-import {mountScore, playPause, setAutoScroll, setCountIn, setMix, setSpeed, stopScore} from './gp-lesson.js';
+import {lessonGroups, lessons, lessonRedirects} from './lessons/index.js?v=tab-help-1';
+import {openRangeEditor, mountScore, playPause, setAutoScroll, setCountIn, setMix, setSpeed, stopScore} from './gp-lesson.js?v=fretboard-visibility-1';
 import {chordGroups, chordShapes, chordFrets, newChordQuestion} from './chords.js';
 
 const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -37,18 +37,18 @@ const toneAt=(s,f)=>mod(tunings[state.tuning][s]+f);
 const scaleNotes=()=>scales[state.scale].steps.map(x=>note(state.root+x));
 const currentLesson=()=>lessons.find(lesson=>lesson.id===state.lesson);
 const groupOf=lesson=>lessonGroups.find(group=>group.lessons.includes(lesson));
-const sourceLabels={gp3:'Guitar Pro', text:'TAB з тексту'};
+const sourceLabels={gp3:'Guitar Pro', text:'TAB з тексту', screenshot:'TAB зі скриншота'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function options(obj,selected){return Object.entries(obj).map(([v,label])=>`<option value="${v}" ${v===selected?'selected':''}>${label}</option>`).join('');}
 function hero(k,title,desc){return `<section class="hero"><p class="eyebrow">${k}</p><h1>${title}</h1><p class="intro">${desc}</p></section>`;}
 function tuningField(){return `<label class="field"><span>Tuning</span><select id="tuning">${options({standard:'Standard · E A D G B E',dropD:'Drop D · D A D G B E'},state.tuning)}</select></label>`;}
-function board(mode, voicing){
+function board(mode, voicing, practiceLesson=currentLesson()){
  const isPractice=mode==='practice';
  const isChordTrainer=mode==='chord-trainer';
- const maxFret=isChordTrainer?5:12;
+ const maxFret=isChordTrainer?5:isPractice?Math.max(12,...practiceLesson.bars.flatMap(bar=>bar.notes.map(n=>n.fret))):12;
  const revealed=isChordTrainer && state.chordQuestion.solved;
- const strings=tunings[isPractice?'standard':state.tuning];
- const lesson=isPractice?currentLesson():null;
+ const strings=isPractice && practiceLesson.tuning?practiceLesson.tuning:tunings[isPractice?'standard':state.tuning];
+ const lesson=isPractice?practiceLesson:null;
  const practiceFrets=new Set(isPractice?lesson.bars.flatMap(({notes})=>notes.filter(n=>!n.dead).flatMap(({string,fret,bend})=>{
   const open=lesson.strings[string];
   return bend?[`${open}:${fret}`,`${open}:${fret+bend}`]:[`${open}:${fret}`];
@@ -260,7 +260,7 @@ function playbackOptions(){
 }
 function lessonEyebrow(lesson){
  const group=groupOf(lesson);
- return `Learning · <a href="#learning/${group.id}">${esc(group.title)}</a>`;
+ return `<a href="#learning">Learning</a> <span aria-hidden="true">·</span> <a href="#learning/${group.id}">${esc(group.title)}</a> <span aria-hidden="true">·</span> <span aria-current="page">${esc(lesson.title)}</span>`;
 }
 function recordPanel(lesson){
  return `<section class="panel">
@@ -323,31 +323,86 @@ function renderGpLesson(lesson){
  </section>
  <section class="panel">
    <div class="panel-head">
-     <h2>Табулатура</h2>
-     ${playbackOptions()}
+     ${lesson.tabHelp?`<div class="tab-help">
+       <h2><button type="button" class="tab-help-trigger" aria-describedby="tab-help-content">Табулатура <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="7" r="1" fill="currentColor"/></svg></button></h2>
+       <div class="tab-tooltip" id="tab-help-content" role="tooltip">${lesson.tabHelp(theoryLink)}</div>
+     </div>`:'<h2>Табулатура</h2>'}
+     <div class="panel-tools">
+       ${playbackOptions()}
+       <button type="button" class="btn" data-practice-visual aria-expanded="false" aria-controls="practice-fretboard" disabled>Показати на грифі</button>
+     </div>
+   </div>
+   <div id="practice-fretboard" hidden>
+     <p id="practice-fretboard-note" class="sub">Ноти з Guitar Pro</p>
+     <div id="gp-fretboard"></div>
    </div>
    ${lesson.tabIntro(theoryLink)}
    <div class="gp-viewport"><div id="gp-score"></div></div>
-   <p class="sub">Натисни на ноту в TAB, і відтворення почнеться з цього місця.</p>
+   <p class="sub">Натисни на ноту в TAB, і відтворення почнеться з цього місця. Клік поза обраним діапазоном повертає повтор усіх тактів.</p>
+   <button type="button" class="btn" data-gp-range disabled>Обрати діапазон тактів</button>
  </section>
  ${lesson.sections(theoryLink)}
  ${recordPanel(lesson)}
  </article>`;
+ const help=app.querySelector('.tab-help');
+ if(help){
+  const showHelp=()=>{
+   const rect=help.getBoundingClientRect();
+   const below=window.innerHeight-rect.bottom;
+   const above=rect.top>below;
+   help.classList.toggle('above',above);
+   help.style.setProperty('--tab-help-height',`${Math.max(120,(above?rect.top:below)-16)}px`);
+   help.classList.remove('dismissed');
+  };
+  help.addEventListener('pointerenter',showHelp);
+  help.addEventListener('focusin',showHelp);
+  help.addEventListener('keydown',event=>{
+   if(event.key==='Escape') help.classList.add('dismissed');
+  });
+ }
  const button=app.querySelector('[data-gp-play]');
+ let guitarTrack;
  mountScore(app.querySelector('#gp-score'),lesson,{
   autoScroll:progress.playback.autoScroll,
   countIn:progress.playback.countIn,
+  onScore(track){
+   if(!button.isConnected) return;
+   guitarTrack=track;
+   const staff=track.staves[0];
+   const tuning=staff.stringTuning.tunings;
+   const strings=Object.fromEntries(tuning.map((midi,index)=>[tuning.length-index,midi]));
+   const bars=staff.bars.map(bar=>({notes:bar.voices.flatMap(voice=>voice.beats.flatMap(beat=>beat.notes.map(n=>({string:n.string,fret:n.fret,dead:n.isDead}))))}));
+   app.querySelector('#gp-fretboard').innerHTML=board('practice',null,{tuning,strings,bars});
+  },
+  onRangeChange(range){
+   if(!button.isConnected || !guitarTrack) return;
+   const bars=guitarTrack.staves[0].bars;
+   const selected=range?bars.slice(range[0]-1,range[1]):bars;
+   const positions=new Set(selected.flatMap(bar=>bar.voices.flatMap(voice=>voice.beats.flatMap(beat=>
+    beat.notes.filter(n=>!n.isDead).map(n=>`${n.stringTuning}:${n.fret}`)))));
+   app.querySelectorAll('#gp-fretboard [data-practice-fret]').forEach(cell=>{
+    const visible=positions.has(cell.dataset.practiceFret);
+    cell.querySelector('.tone').classList.toggle('hidden',!visible);
+    if(!visible) cell.classList.remove('is-playing');
+   });
+  },
+  onBeats(beats){
+   if(button.isConnected) showGpBeats(beats,lesson.track);
+  },
   onReady(){
    if(!button.isConnected) return;
    setMix(app.querySelector('#gp-mix').value,lesson.track);
    setSpeed(Number(app.querySelector('#gp-speed').value));
    button.disabled=false;
+   app.querySelector('[data-gp-range]').disabled=false;
+   app.querySelector('[data-practice-visual]').disabled=false;
    button.textContent='Відтворити';
   },
   onState(playing){
    if(!button.isConnected) return;
    button.setAttribute('aria-pressed',String(playing));
    button.textContent=playing?'Зупинити':'Відтворити';
+   if(!playing) stopPracticeVisualization();
   },
   onError(error){
    console.warn('Fretroom could not load the Guitar Pro lesson.', error);
@@ -362,7 +417,7 @@ function lessonCard(lesson){
 function renderLessonList(){
  const group=lessonGroups.find(group=>group.id===state.lessonGroup);
  const groups=group?[group]:lessonGroups;
- app.innerHTML=(group?hero('Learning',esc(group.title),esc(group.description)):hero('Learning','Learning','Обери фрази для соло або рифи з пісень.'))+
+ app.innerHTML=(group?hero(`<a href="#learning">Learning</a> <span aria-hidden="true">·</span> <span aria-current="page">${esc(group.title)}</span>`,esc(group.title),esc(group.description)):hero('Learning','Learning','Обери фрази для соло або рифи з пісень.'))+
  `<div class="lesson-list" lang="uk">${groups.map(item=>`<section class="lesson-group" aria-label="${esc(item.title)}">
    ${group?'':`<h2><a href="#learning/${item.id}">${esc(item.title)}</a></h2><p class="sub">${esc(item.description)}</p>`}
    <div class="lesson-grid">${item.lessons.map(lessonCard).join('')}</div>
@@ -451,6 +506,10 @@ function playQuestion(){
 function route(){
  clearTimeout(questionTimer);
  const [r, section]=location.hash.slice(1).split('/'), previous=state.route, previousLesson=state.lesson;
+ if(r==='learning' && lessonRedirects[section]){
+  location.replace(`#learning/${lessonRedirects[section]}`);
+  return;
+ }
  const next=['scales','notes','learning','theory'].includes(r)?r:'scales';
  const nextLesson=next==='learning' ? (lessons.some(lesson=>lesson.id===section)?section:null) : previousLesson;
  if(previous==='learning' && (next!=='learning' || nextLesson!==previousLesson)){
@@ -495,7 +554,7 @@ function revealPracticeFret(fret){
 }
 
 function revealTabPosition(tab,newBar){
- if(newBar) tab.scrollIntoView({block:'nearest',behavior:'smooth'});
+ if(newBar) tab.scrollIntoView({block:'center',behavior:'smooth'});
  const pre=tab.querySelector('pre');
  const marker=pre.querySelector('.is-playing');
  if(!marker || pre.scrollWidth<=pre.clientWidth) return;
@@ -505,6 +564,7 @@ function revealTabPosition(tab,newBar){
 
 function startPracticeVisualization(lesson, context, start, duration){
  const bars=[...app.querySelectorAll('[data-tab-bar]')];
+ const fretboard=app.querySelector('#practice-fretboard');
  const readout=app.querySelector('#practice-fretboard-note');
  const frets=new Map([...app.querySelectorAll('[data-practice-fret]')].map(cell=>[cell.dataset.practiceFret,cell]));
  const spb=lesson.stepsPerBeat;
@@ -554,7 +614,7 @@ function startPracticeVisualization(lesson, context, start, duration){
     readout.textContent=`${location} · пауза`;
    }
    active.forEach(element=>element.classList.add('is-playing'));
-   if(progress.playback.autoScroll) revealTabPosition(tab,bar!==lastBar);
+   if(progress.playback.autoScroll && fretboard.hidden) revealTabPosition(tab,bar!==lastBar);
    lastBar=bar;
    lastPosition=position;
   }
@@ -567,7 +627,23 @@ function stopPracticeVisualization(){
  cancelAnimationFrame(practiceFrame);
  app.querySelectorAll('.is-playing').forEach(element=>element.classList.remove('is-playing'));
  const readout=app.querySelector('#practice-fretboard-note');
- if(readout) readout.textContent='Standard tuning · приклад з уроку';
+ if(readout) readout.textContent=currentLesson()?.kind==='gp'?'Ноти з Guitar Pro':'Standard tuning · приклад з уроку';
+}
+
+function showGpBeats(beats,trackName){
+ const readout=app.querySelector('#practice-fretboard-note');
+ app.querySelectorAll('[data-practice-fret].is-playing').forEach(cell=>cell.classList.remove('is-playing'));
+ const selected=beats.filter(beat=>beat.voice.bar.staff.track.name.trim()===trackName);
+ const notes=selected.flatMap(beat=>beat.notes);
+ for(const n of notes){
+  const midi=n.stringTuning;
+  if(!n.isDead) app.querySelector(`[data-practice-fret="${midi}:${n.fret}"]`)?.classList.add('is-playing');
+ }
+ if(selected.length){
+  const bar=selected[0].voice.bar.index+1;
+  readout.textContent=`Такт ${bar} · ${notes.length?notes.map(n=>`струна ${n.beat.voice.bar.staff.stringTuning.tunings.length-n.string+1}, ${n.isDead?'dead note':`лад ${n.fret}`}`).join(' + '):'пауза'}`;
+ }
+ revealPracticeFret(app.querySelector('[data-practice-fret].is-playing'));
 }
 
 function togglePracticeFretboard(button){
@@ -576,12 +652,7 @@ function togglePracticeFretboard(button){
  fretboard.hidden=!opening;
  button.setAttribute('aria-expanded',String(opening));
  button.textContent=opening?'Сховати гриф':'Показати на грифі';
- if(opening){
-  revealPracticeFret(fretboard.querySelector('.is-playing'));
-  if(practiceAudio.mode!=='example') togglePracticeAudio('example');
- }else if(practiceAudio.mode==='example'){
-  stopPracticeAudio();
- }
+ if(opening) revealPracticeFret(fretboard.querySelector('.is-playing'));
 }
 
 function setPracticeAudioUI(mode,message=''){
@@ -663,6 +734,7 @@ app.addEventListener('click',e=>{
  const d=b.dataset;
  if(d.practiceAudio) togglePracticeAudio(d.practiceAudio);
  else if(d.gpPlay!==undefined) playPause();
+ else if(d.gpRange!==undefined) openRangeEditor(e.target.closest('[data-gp-range]'));
  else if(d.practiceVisual!==undefined) togglePracticeFretboard(b);
  else if(d.root!==undefined){state.root=+d.root;state.chord=-1;state.shape=null;render();}
  else if(d.shape && Object.hasOwn(chordShapes,d.shape)){
@@ -756,6 +828,7 @@ document.addEventListener('keydown',e=>{
  setLearningMenu(false);
 });
 document.addEventListener('keydown',e=>{
+ if(document.querySelector('.gp-range-dialog[open]')) return;
  if(e.code!=='Space' || state.route!=='learning' || !currentLesson()) return;
  if(e.target.closest?.('textarea,[contenteditable],input:not([type="checkbox"])')) return;
  e.preventDefault();

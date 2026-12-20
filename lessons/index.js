@@ -1,10 +1,19 @@
 import bluesA7 from './blues-a7.js';
-import orionGp from './orion-main-riff-gp.js';
+import orionGp from './orion-main-riff-gp.js?v=tab-help-1';
 import orionTab from './orion-main-riff-tab.js';
+import crazyTrainIntro from './crazy-train-intro.js';
 
-export const lessonGroups = [
+const groups = [
   {id: 'phrases', title: 'Фрази', description: 'Короткі фрази для соло під backing track: ритм, bands і паузи.', lessons: [bluesA7]},
-  {id: 'riffs', title: 'Рифи', description: 'Рифи з пісень. Урок з Guitar Pro файлу грає оригінальні треки, урок з TAB показує ноти на грифі.', lessons: [orionGp, orionTab]},
+  {id: 'riffs', title: 'Рифи', description: 'Рифи з пісень: TAB, відтворення і ноти на грифі. Guitar Pro або TAB зі скриншота чи тексту.', lessons: [orionGp, orionTab, crazyTrainIntro]},
 ];
+
+// A GP lesson can supersede a text transcription without removing phrase support.
+export const lessonRedirects = Object.fromEntries(groups.flatMap(group => group.lessons)
+  .filter(lesson => lesson.kind === 'gp' && lesson.replaces)
+  .map(lesson => [lesson.replaces, lesson.id]));
+export const lessonGroups = groups.map(group => ({...group,
+  lessons: group.lessons.filter(lesson => !Object.hasOwn(lessonRedirects, lesson.id)),
+}));
 
 export const lessons = lessonGroups.flatMap(group => group.lessons);
