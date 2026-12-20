@@ -1,6 +1,6 @@
 import symphonyOfDestruction from './symphony-of-destruction.js';
 import bluesA7 from './blues-a7.js';
-import orionGp from './orion-main-riff-gp.js?v=tab-help-1';
+import orionGp from './orion-main-riff-gp.js?v=full-score-1';
 import orionTab from './orion-main-riff-tab.js';
 import crazyTrainIntro from './crazy-train-intro.js';
 

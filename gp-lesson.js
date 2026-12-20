@@ -304,8 +304,6 @@ export async function openRangeEditor(button) {
   });
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    // Let the select commit its focused option before applying a bar range.
-    if (event.target.closest('select, option')) return;
     event.preventDefault();
     if (!event.repeat) form.requestSubmit();
   });

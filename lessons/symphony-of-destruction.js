@@ -2,7 +2,7 @@ export default {
   id: 'symphony-of-destruction',
   kind: 'gp',
   source: 'gp4',
-  menuTitle: 'Symphony of Destruction · усі такти (GP4)',
+  menuTitle: 'Symphony of Destruction · riff і main solo',
   title: 'Symphony of Destruction · riff і main solo',
   intro: () => 'Megadeth · усі 135 тактів із твого Guitar Pro файлу. Обирай Dave Mustaine або Marty Friedman, а в модалці діапазону — готову секцію для повторення.',
   meta: link => `E minor · ${link('tempo', '142 BPM')} · 135 тактів · тренуй по одній короткій секції`,
